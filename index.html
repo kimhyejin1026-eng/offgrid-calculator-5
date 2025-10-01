@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>오프그리드 축제 · 탄소 계산기</title>
+<style>
+  :root{--bg:#0f172a;--card:#111827;--ink:#e5e7eb;--muted:#9ca3af;--accent:#22c55e;--accent2:#10b981;--danger:#ef4444;}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:Pretendard,Apple SD Gothic Neo,Noto Sans KR,system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial;background:#0f172a;color:var(--ink);line-height:1.55}
+  header{padding:28px 20px 10px;text-align:center}
+  h1{font-size:clamp(26px,4.5vw,44px);margin:0 0 8px;letter-spacing:-0.5px}
+  p.lead{color:var(--muted);margin:8px auto 0;max-width:860px;font-size:clamp(15px,2.3vw,18px);white-space:pre-line}
+  .wrap{max-width:980px;margin:0 auto;padding:0 16px 44px;display:grid;grid-template-columns:1.1fr 0.9fr;gap:16px}
+  @media (max-width:980px){.wrap{grid-template-columns:1fr}}
+  .card{background:#111827;border:1px solid #1f2937;border-radius:16px;padding:18px}
+  label{display:block;font-weight:700;margin:10px 0 6px}
+  input[type="number"], select{width:100%;padding:12px;border-radius:12px;border:1px solid #334155;background:#0b1222;color:#e5e7eb;font-size:16px}
+  .unit{color:#9ca3af;font-size:13px}
+  .btn{display:block;width:100%;border:0;padding:14px 18px;border-radius:12px;font-weight:800;background:linear-gradient(90deg,var(--accent),var(--accent2));color:#062a12;cursor:pointer;font-size:18px;margin:10px 0 0}
+  .btn:active{transform: translateY(1px);}
+  .kicker{letter-spacing:1.4px;font-size:12px;color:#a7f3d0;text-transform:uppercase}
+  .big{font-size:clamp(26px,6vw,52px);font-weight:900;line-height:1.15;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .result{font-size:clamp(18px,3.4vw,26px);margin:6px 0}
+  .delta.positive{color:#34d399}.delta.negative{color:#f87171}
+  .pill{display:inline-block;padding:4px 10px;border-radius:999px;background:#052e1a;color:#9ef8c8;border:1px solid #14532d;font-size:12px;margin-left:8px}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+  @media (max-width:720px){.grid2{grid-template-columns:1fr}.grid3{grid-template-columns:1fr}}
+  .radio-row{display:flex;flex-wrap:wrap;gap:8px}
+  .radio-row label{font-weight:600;border:1px solid #334155;border-radius:999px;padding:8px 12px;background:#0b1222;cursor:pointer}
+  input[type="radio"]{display:none}
+  input[type="radio"]:checked+span{outline:2px solid #16a34a}
+  .checkline{display:flex;align-items:center;gap:10px;margin:6px 0}
+  .mono{font-family:ui-monospace,Menlo,Consolas,monospace}
+  footer{color:#9ca3af;font-size:13px;text-align:center;padding:18px 10px 32px}
+
+  /* Tooltip */
+  .tooltip{position:relative;display:inline-flex;align-items:center;gap:6px}
+  .tip-btn{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:50%;border:1px solid #3f3f46;color:#e5e7eb;font-weight:800;font-size:12px;background:#0b1222;cursor:pointer}
+  .tipbox{position:absolute;left:50%;transform:translateX(-50%);bottom:125%;min-width:220px;max-width:320px;background:#0b1222;border:1px solid #334155;border-radius:10px;padding:10px;font-size:13px;color:#e5e7eb;box-shadow:0 6px 20px rgba(0,0,0,.35);opacity:0;pointer-events:none;transition:opacity .15s}
+  .tooltip.show .tipbox{opacity:1;pointer-events:auto}
+  .tipbox::after{content:"";position:absolute;left:50%;transform:translateX(-50%);top:100%;border-width:6px;border-style:solid;border-color:#334155 transparent transparent transparent}
+</style>
+</head>
+<body>
+  <header>
+    <h1>오프그리드 축제 <span class="pill">탄소 계산기</span></h1>
+    <p class="lead">오늘  나의 활동을 기록해 보세요.
+얼마나 많은 탄소를 배출했는지
+오늘 이 행사를 통해 얼마나 줄였는지 
+숫자/ 선택을 입력하면 자동으로 계산이 됩니다.</p>
+  </header>
+
+  <main class="wrap">
+    <!-- Left: Inputs -->
+    <section class="card">
+      <h2 style="margin:6px 0 10px">오늘의 활동 입력</h2>
+
+      <div class="grid2">
+        <div>
+          <label for="mode">교통수단</label>
+          <select id="mode">
+            <option value="car">승용차</option>
+            <option value="bus">대중교통(버스/지하철)</option>
+            <option value="ev">전기차</option>
+            <option value="bike">도보/자전거</option>
+          </select>
+          <span class="unit">선택한 수단의 배출계수가 적용됩니다.</span>
+        </div>
+        <div>
+          <label for="km">이동거리 <span class="unit">(km)</span></label>
+          <input id="km" type="number" min="0" step="0.1" placeholder="예: 12.5" />
+        </div>
+      </div>
+
+      <div class="grid2">
+        <div>
+          <label for="coolHour">냉/난방 사용 <span class="unit">(시간)</span></label>
+          <input id="coolHour" type="number" min="0" step="0.5" placeholder="예: 1.0" />
+        </div>
+        <div>
+          <label for="flushN">수세식 화장실 사용 <span class="unit">(회)</span></label>
+          <input id="flushN" type="number" min="0" step="1" placeholder="예: 3" />
+        </div>
+      </div>
+
+      <div class="grid2">
+        <div>
+          <label for="netMin">통신/스트리밍 <span class="unit">(분)</span></label>
+          <input id="netMin" type="number" min="0" step="1" placeholder="예: 30" />
+        </div>
+        <div>
+          <label for="elecMin">기타 전기 사용 <span class="unit">(분)</span></label>
+          <input id="elecMin" type="number" min="0" step="1" placeholder="예: 60 (소형기기)" />
+        </div>
+      </div>
+
+      <div class="grid3" style="margin-top:10px">
+        <div>
+          <label for="phoneN">휴대폰 충전 <span class="unit">(회)</span></label>
+          <input id="phoneN" type="number" min="0" step="1" placeholder="예: 1" />
+        </div>
+        <div>
+          <label for="laptopN">노트북 충전 <span class="unit">(회)</span></label>
+          <input id="laptopN" type="number" min="0" step="1" placeholder="예: 0" />
+        </div>
+        <div>
+          <label for="foodSel">식사 선택</label>
+          <select id="foodSel">
+            <option value="beef">소고기</option>
+            <option value="pork">돼지고기</option>
+            <option value="chicken">닭고기</option>
+            <option value="veg" selected>채식/비건</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="grid3" style="margin-top:10px">
+        <div>
+          <label for="petN">페트병 사용 <span class="unit">(개)</span></label>
+          <input id="petN" type="number" min="0" step="1" placeholder="예: 1" />
+        </div>
+        <div>
+          <label for="cupN">컵/종이컵 사용 <span class="unit">(개)</span></label>
+          <input id="cupN" type="number" min="0" step="1" placeholder="예: 0" />
+        </div>
+        <div>
+          <label for="bagN">비닐봉투 사용 <span class="unit">(개)</span></label>
+          <input id="bagN" type="number" min="0" step="1" placeholder="예: 0" />
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:10px">
+        <div class="kicker">오늘의 절감 활동</div>
+        <label class="checkline"><input type="checkbox" id="compost"><span>음식물 퇴비 만들기</span></label>
+        <label class="checkline"><input type="checkbox" id="ecoToilet"><span>생태 화장실 사용</span></label>
+        <label class="checkline"><input type="checkbox" id="plantTree"><span>나무심기 참여</span></label>
+      </div>
+
+      <button class="btn" id="btnCalc" type="button">계산하기</button>
+    </section>
+
+    <!-- Right: Results -->
+    <section class="card">
+      <h2 style="margin:6px 0 10px">결과</h2>
+
+      <div class="kicker">오늘의 추정 총 배출량</div>
+      <div class="big">
+        <span id="totalKg">0.00</span>
+        <span class="tooltip" id="co2eTip">
+          <span class="mono">kgCO₂e</span>
+          <button class="tip-btn" type="button" aria-label="kgCO₂e 설명 열기">?</button>
+          <span class="tipbox" role="tooltip">kgCO₂e = 이산화탄소 환산 킬로그램<br/>(읽기: ‘킬로그램 씨오투’)</span>
+        </span>
+      </div>
+
+      <div style="margin-top:14px">
+        <div class="kicker">한국인 1일 평균 대비</div>
+        <div class="result" id="vsAvgText">입력하면 자동 계산됩니다.</div>
+      </div>
+
+      <div style="margin-top:14px">
+        <div class="result" id="treesText">입력값이 필요합니다.</div>
+      </div>
+
+      <div style="margin-top:14px;color:#d1fae5" id="narrative">당신의 오늘이 지구의 긴 역사를 바꾸는 첫 문장이 됩니다.</div>
+    </section>
+  </main>
+
+  <footer>
+    © Off-Grid Festival · 교육용 안내 도구.
+  </footer>
+
+<script>
+  // 배출계수(교육용 평균치)
+  const EF = {
+    // 이동 수단
+    KM_CAR: 0.200,
+    KM_BUS: 0.100,
+    KM_BIKE: 0.000,
+    KM_EV: 0.050,
+    // 식사
+    FOOD_BEEF: 5.0,
+    FOOD_PORK: 2.5,
+    FOOD_CHICKEN: 1.5,
+    FOOD_VEG: 0.5,
+    // 에너지/충전
+    COOL_HEAT_HOUR: 0.5,  // 시간당
+    CHARGE_PHONE: 0.02,   // 1회
+    CHARGE_LAPTOP: 0.05,  // 1회
+    ELEC_MIN: 0.0008,     // 소형기기 전기 사용(분)
+    // 통신
+    NET_MIN: 0.0002,      // 1분
+    // 일회용
+    PET: 0.10,            // 개당
+    CUP: 0.05,
+    BAG: 0.03,
+    // 수세식 화장실 (추정, 1회)
+    FLUSH_TOILET: 0.01,
+    // 절감 행동(음수)
+    SAVE_COMPOST: -0.20,   // 음식물 퇴비 만들기
+    SAVE_ECOTOILET: -0.02, // 생태 화장실 사용
+    SAVE_TREE: -22.0,      // 나무심기 참여 (비유상쇄)
+    // 비교/비유
+    KR_DAILY_AVG: 28.0,    // 1인 1일 평균(비교값)
+    TREE_ABS_YR: 22.0      // 성목 연간 흡수량(비유)
+  };
+
+  const $ = (id) => document.getElementById(id);
+  const valN = (id) => {
+    const v = Number($(id).value);
+    return (Number.isFinite(v) && v>=0) ? v : 0;
+  };
+  const checked = (id) => ($(id).checked ? 1 : 0);
+
+  function efPerKm(mode){
+    switch(mode){
+      case 'car': return EF.KM_CAR;
+      case 'bus': return EF.KM_BUS;
+      case 'ev':  return EF.KM_EV;
+      case 'bike':return EF.KM_BIKE;
+      default:    return EF.KM_CAR;
+    }
+  }
+  function foodEF(key){
+    switch(key){
+      case 'beef': return EF.FOOD_BEEF;
+      case 'pork': return EF.FOOD_PORK;
+      case 'chicken': return EF.FOOD_CHICKEN;
+      case 'veg': default: return EF.FOOD_VEG;
+    }
+  }
+  function fmt(n){ return (Math.round(n*100)/100).toFixed(2); }
+
+  function calc(){
+    // Inputs
+    const mode = $('mode').value;
+    const km = valN('km');
+    const coolHour = valN('coolHour');
+    const flushN = valN('flushN');
+    const netMin = valN('netMin');
+    const elecMin = valN('elecMin');
+    const phoneN = valN('phoneN');
+    const laptopN = valN('laptopN');
+    const food = $('foodSel').value;
+    const petN = valN('petN');
+    const cupN = valN('cupN');
+    const bagN = valN('bagN');
+    const compost = checked('compost');
+    const ecoToilet = checked('ecoToilet');
+    const plantTree = checked('plantTree');
+
+    // Parts
+    const part_move = km * efPerKm(mode);
+    const part_food = foodEF(food);
+    const part_cool = coolHour * EF.COOL_HEAT_HOUR;
+    const part_flush = flushN * EF.FLUSH_TOILET;
+    const part_net = netMin * EF.NET_MIN;
+    const part_elec = elecMin * EF.ELEC_MIN;
+    const part_phone = phoneN * EF.CHARGE_PHONE;
+    const part_laptop = laptopN * EF.CHARGE_LAPTOP;
+    const part_pet = petN * EF.PET;
+    const part_cup = cupN * EF.CUP;
+    const part_bag = bagN * EF.BAG;
+
+    const part_compost = compost * EF.SAVE_COMPOST;
+    const part_ecotoilet = ecoToilet * EF.SAVE_ECOTOILET;
+    const part_tree = plantTree * EF.SAVE_TREE;
+
+    const total = part_move + part_food + part_cool + part_flush + part_net + part_elec
+      + part_phone + part_laptop + part_pet + part_cup + part_bag
+      + part_compost + part_ecotoilet + part_tree;
+
+    // Display total as non-negative (no minus sign)
+    const displayTotal = Math.max(0, total);
+    $('totalKg').textContent = fmt(displayTotal);
+
+    // Average comparison uses the true total (including negatives for offsets)
+    const diff = EF.KR_DAILY_AVG - total;
+    const deltaAbs = Math.abs(diff);
+    const vs = (diff >= 0)
+      ? `한국인 1일 평균( ${EF.KR_DAILY_AVG.toFixed(1)} kg )보다 ${fmt(deltaAbs)} kg 줄였습니다!`
+      : `한국인 1일 평균( ${EF.KR_DAILY_AVG.toFixed(1)} kg )보다 ${fmt(deltaAbs)} kg 더 배출했습니다.`;
+    $('vsAvgText').className = 'result ' + (diff >= 0 ? 'delta positive' : 'delta negative');
+    $('vsAvgText').textContent = vs;
+
+    // Tree equivalence sentence — version #1 for clarity
+    let treeLine = '입력값이 필요합니다.';
+    if (diff > 0){
+      treeLine = `줄인 ${fmt(diff)} kgCO₂e = 30년생 소나무 약 ${fmt(diff / EF.TREE_ABS_YR)}그루가 1년 동안 흡수하는 이산화탄소의 양과 같습니다.`;
+    } else if (displayTotal > 0){
+      treeLine = `오늘 배출 ${fmt(displayTotal)} kgCO₂e를 상쇄하려면 성목 약 ${fmt(displayTotal / EF.TREE_ABS_YR)}그루의 1년 흡수가 필요합니다.`;
+    }
+    $('treesText').textContent = treeLine;
+  }
+
+  // Tooltip logic (mobile-friendly)
+  function setupTooltip(){
+    const t = document.getElementById('co2eTip');
+    if (!t) return;
+    const btn = t.querySelector('.tip-btn');
+    btn.addEventListener('click', (e)=>{
+      e.stopPropagation();
+      t.classList.toggle('show');
+    });
+    document.addEventListener('click', ()=> t.classList.remove('show'));
+  }
+
+  // wire events
+  document.addEventListener('DOMContentLoaded', ()=>{
+    ['mode','km','coolHour','flushN','netMin','elecMin','phoneN','laptopN','petN','cupN','bagN','foodSel']
+      .forEach(id=>{ const n=$(id); n.addEventListener('input', calc); n.addEventListener('change', calc); });
+    ['compost','ecoToilet','plantTree'].forEach(id=>$(id).addEventListener('change', calc));
+    const btn = document.getElementById('btnCalc'); if (btn) btn.addEventListener('click', calc);
+    setupTooltip();
+    calc();
+  });
+</script>
+</body>
+</html>
